@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OLÍVIA APROVA — Simulador PM-SP</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#6b8e23">
+  <link rel="apple-touch-icon" href="./logo-olivia.jpg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Olívia Aprova">
+  <style>
+    :root {
+      --bg: #0f1410;
+      --surface: #182019;
+      --surface-2: #212c22;
+      --border: #2e3d30;
+      --olive: #6b8e23;
+      --olive-light: #90b04e;
+      --gold: #d4a843;
+      --text: #f1f5f1;
+      --muted: #9aa89b;
+      --danger: #e05a47;
+      --success: #5cb85c;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    button {
+      font-family: inherit; cursor: pointer;
+      touch-action: manipulation; border: none; color: inherit;
+    }
+    .app { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .logo-box {
+      width: 44px; height: 44px; border-radius: 10px; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; border: 2px solid var(--olive);
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .brand-title { font-size: 1rem; font-weight: 800; letter-spacing: 0.4px; color: var(--olive-light); line-height: 1.1; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; }
+    .btn-pill {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+    .btn-pill.active, .btn-pill:hover { border-color: var(--olive-light); color: var(--olive-light); }
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .stat-mini {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; text-align: center;
+    }
+    .stat-mini .val { font-size: 0.95rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .stat-mini .lbl { font-size: 0.68rem; color: var(--muted); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .subtitle { margin: 0 0 14px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    .opt-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .opt-card:hover, .opt-card.selected { border-color: var(--olive-light); background: #263427; }
+    .opt-card .t { font-weight: 700; font-size: 0.95rem; margin-bottom: 3px; }
+    .opt-card .d { font-size: 0.78rem; color: var(--muted); }
+    .btn-primary {
+      width: 100%; background: var(--olive); color: #fff; font-weight: 700;
+      padding: 13px 16px; border-radius: 12px; font-size: 0.95rem; margin-top: 12px;
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+    }
+    .q-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.75rem; color: var(--muted); margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .badge {
+      background: var(--surface-2); border: 1px solid var(--olive);
+      color: var(--olive-light); padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 0.7rem;
+    }
+    .q-text { font-size: 1rem; line-height: 1.5; margin-bottom: 14px; }
+    .alt {
+      width: 100%; display: flex; align-items: flex-start; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 11px; padding: 12px; margin-bottom: 8px; text-align: left; font-size: 0.9rem; line-height: 1.4;
+    }
+    .alt.selected { border-color: var(--gold); background: #2d291b; }
+    .alt.correct { border-color: var(--success); background: #1c2f1d; }
+    .alt.wrong { border-color: var(--danger); background: #331d1a; }
+    .alt-letter {
+      width: 24px; height: 24px; border-radius: 6px; background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.78rem; flex-shrink: 0;
+    }
+    .tip-box {
+      background: #1d281e; border-left: 4px solid var(--olive-light);
+      padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.86rem; line-height: 1.45;
+    }
+    .tip-box strong { color: var(--olive-light); }
+    .report-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0;
+    }
+    @media (max-width: 600px) { .report-grid { grid-template-columns: repeat(2, 1fr); } }
+    .report-cell {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; text-align: center;
+    }
+    .report-cell .n { font-size: 1.35rem; font-weight: 800; color: var(--olive-light); font-variant-numeric: tabular-nums; }
+    .report-cell .l { font-size: 0.72rem; color: var(--muted); }
+    .topic-item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 8px; overflow: hidden;
+    }
+    .topic-head {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: transparent; font-weight: 700; font-size: 0.9rem; text-align: left;
+    }
+    .topic-body {
+      padding: 0 14px 14px; font-size: 0.85rem; color: var(--muted); line-height: 1.45; display: none;
+    }
+    .topic-item.open .topic-body { display: block; }
+    footer {
+      text-align: center; font-size: 0.74rem; color: var(--muted); margin-top: 18px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand" data-action="go-home" title="Voltar ao início">
+        <div class="logo-box" id="logoTrigger" title="Logo Olívia Aprova">
+          <img id="appLogo" src="./logo-olivia.jpg" alt="Olívia Aprova" onerror="this.style.display='none'; this.parentElement.textContent='🌿';" />
+        </div>
+        <div>
+          <div class="brand-title">OLÍVIA APROVA</div>
+          <div class="brand-sub">Simulador &amp; Sala de Aula PM-SP</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-pill" data-action="nav" data-view="home">Simulador</button>
+        <button class="btn-pill" data-action="nav" data-view="classroom">Sala de Aula</button>
+        <button class="btn-pill" data-action="nav" data-view="errors">Erros (<span id="errCount">0</span>)</button>
+      </div>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stat-mini"><div class="val" id="statXP">0 XP</div><div class="lbl" id="statRank">Recruta</div></div>
+      <div class="stat-mini"><div class="val" id="statDone">0</div><div class="lbl">Resolvidas</div></div>
+      <div class="stat-mini"><div class="val" id="statAcc">0%</div><div class="lbl">Precisão</div></div>
+    </div>
+
+    <main id="viewContainer"></main>
+
+    <footer>
+      OLÍVIA APROVA • Simulador PM-SP (Vunesp &amp; FGV) — Funciona 100% offline.
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'olivia_aprova_v1';
+    const SUBJECTS = [
+      { id: 'mat', name: 'Matemática', desc: 'Regra de três, razão, porcentagem, equações e geometria.', topics: ['Regra de Três', 'Razão e Proporção', 'Porcentagem e Juros', 'Equações do 1º Grau', 'Geometria Plana', 'MDC e MMC'] },
+      { id: 'por', name: 'Língua Portuguesa', desc: 'Interpretação, crase, concordância, pontuação e regência.', topics: ['Interpretação de Texto', 'Pontuação', 'Crase', 'Concordância Verbal', 'Regência Verbal', 'Classes Gramaticais'] },
+      { id: 'cg', name: 'Conhecimentos Gerais', desc: 'História e Geografia do Brasil e do mundo, atualidades.', topics: ['História do Brasil', 'Geografia do Brasil', 'Atualidades', 'Organização Política', 'Meio Ambiente'] },
+      { id: 'adm', name: 'Administração Pública', desc: 'Constituição Federal, Estadual e princípios da administração.', topics: ['Princípios (LIMPE)', 'Direitos Fundamentais', 'Constituição de SP', 'Servidores Públicos', 'Improbidade'] },
+      { id: 'inf', name: 'Noções de Informática', desc: 'Windows, Word, Excel, PowerPoint e segurança.', topics: ['Microsoft Excel', 'Microsoft Word', 'Windows 10/11', 'Internet e Redes', 'Segurança da Informação'] }
+    ];
+
+    const CLASSROOM_TIPS = {
+      'Regra de Três': 'Verifique sempre se as grandezas são diretamente ou inversamente proporcionais antes de multiplicar cruzado.',
+      'Razão e Proporção': 'Lembre-se de colocar as grandezas na mesma unidade de medida (tudo em minutos ou tudo em horas).',
+      'Porcentagem e Juros': 'Aumento de 20% seguido de desconto de 20% nunca volta ao valor inicial: resulta em queda de 4%.',
+      'Equações do 1º Grau': 'Traduza o texto em partes: "o dobro de um número menos 5" vira 2x - 5.',
+      'Geometria Plana': 'Perímetro é a soma dos lados (contorno); área é o preenchimento interno.',
+      'MDC e MMC': 'MMC costuma aparecer em problemas de "encontros simultâneos"; MDC em "dividir em partes iguais máximas".',
+      'Pontuação': 'Nunca separe o sujeito do verbo com apenas uma vírgula.',
+      'Crase': 'Use o teste da troca por palavra masculina: se virar "ao", há crase.',
+      'Microsoft Excel': 'Fórmulas sempre começam com =. Fique atento às funções SE, SOMA, MÉDIA e PROCV.'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { xp: 0, answered: 0, correct: 0, errors: [], seen: [] };
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let state = loadState();
+    let app = { view: 'home', step: 1, banca: 'Misto', subject: null, topic: 'Misto', qty: 5, quiz: [], idx: 0, chosen: null, confirmed: false, sessionOk: 0, startTime: 0 };
+
+    function getRank(xp) {
+      if (xp >= 500) return 'Capitão';
+      if (xp >= 250) return 'Tenente';
+      if (xp >= 120) return 'Sargento';
+      if (xp >= 40) return 'Cabo';
+      return 'Recruta';
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('statXP').textContent = state.xp + ' XP';
+      document.getElementById('statRank').textContent = getRank(state.xp);
+      document.getElementById('statDone').textContent = state.answered;
+      const acc = state.answered ? Math.round((state.correct / state.answered) * 100) : 0;
+      document.getElementById('statAcc').textContent = acc + '%';
+      document.getElementById('errCount').textContent = state.errors.length;
+    }
+
+    function buildQuestion(subj, topic, banca, n) {
+      const b = banca === 'Misto' ? (n % 2 === 0 ? 'Vunesp' : 'FGV') : banca;
+      if (subj.id === 'mat' && topic === 'Regra de Três') {
+        const viaturas = 3 + (n % 4);
+        const horas = 4 + (n % 3);
+        const novas = viaturas + 2;
+        const ans = ((viaturas * horas) / novas).toFixed(1).replace('.0', '');
+        return {
+          id: `mat-r3-${n}-${Date.now()}`, banca: b, subject: subj.name, topic,
+          text: `(${b}) Em uma operação da PM-SP, ${viaturas} viaturas fazem a ronda de um setor em ${horas} horas. Mantendo o mesmo ritmo, quantas horas aproximadamente levarão ${novas} viaturas para concluir a mesma ronda?`,
+          alts: [`${ans} h`, `${(Number(ans) + 1.5).toFixed(1).replace('.0', '')} h`, `${(Number(ans) + 0.8).toFixed(1).replace('.0', '')} h`, `${Math.max(1, Number(ans) - 1).toFixed(1).replace('.0', '')} h`, `${(Number(ans) + 2.2).toFixed(1).replace('.0', '')} h`],
+          correct: 0,
+          tip: 'Regra de três inversamente proporcional: mais viaturas = menos tempo. Multiplique reto: ' + viaturas + ' × ' + horas + ' ÷ ' + novas + ' = ' + ans + ' h.'
+        };
+      }
+      if (subj.id === 'mat' && topic === 'Porcentagem e Juros') {
+        const base = 200 + (n % 5) * 100;
+        const pct = 10 + (n % 3) * 5;
+        const res = base + (base * pct) / 100;
+        return {
+          id: `mat-pct-${n}-${Date.now()}`, banca: b, subject: subj.name, topic,
+          text: `(${b}) Um equipamento tático custava R$ ${base},00 e sofreu reajuste de ${pct}%. Qual passou a ser o novo valor?`,
+          alts: [`R$ ${res},00`, `R$ ${res + 15},00`, `R$ ${base + pct},00`, `R$ ${res - 10},00`, `R$ ${res + 30},00`],
+          correct: 0,
+          tip: `Calcule ${pct}% de ${base} = ${(base * pct) / 100} e some ao valor inicial (${base}).`
+        };
+      }
+      return {
+        id: `${subj.id}-${topic}-${n}-${Date.now()}`, banca: b, subject: subj.name, topic,
+        text: `(${b} • ${topic}) Em uma prova de ${subj.name} no estilo ${b}, qual conduta garante maior segurança ao marcar a alternativa correta em questões de "${topic}"?`,
+        alts: [
+          'Identificar a palavra-chave do comando e eliminar as alternativas extremas.',
+          'Marcar sempre a alternativa mais longa sem revisar o enunciado.',
+          'Ignorar exceções da regra geral e palavras como "exceto" ou "incorreto".',
+          'Responder por intuição rápida antes de ler todas as opções.',
+          'Desconsiderar o contexto apresentado no texto-base.'
+        ],
+        correct: 0,
+        tip: CLASSROOM_TIPS[topic] || `Na banca ${b}, leia o comando com calma e destaque restrições como "incorreto", "exceto" e "sempre".`
+      };
+    }
+
+    function startQuiz() {
+      const subj = SUBJECTS.find(s => s.id === app.subject) || SUBJECTS[0];
+      const list = [];
+      for (let i = 0; i < app.qty; i++) {
+        const t = app.topic === 'Misto' ? subj.topics[i % subj.topics.length] : app.topic;
+        list.push(buildQuestion(subj, t, app.banca, i + 1 + state.answered));
+      }
+      app.quiz = list; app.idx = 0; app.chosen = null; app.confirmed = false;
+      app.sessionOk = 0; app.startTime = Date.now(); app.view = 'quiz';
+      render();
+    }
+
+    function render() {
+      updateHeaderStats();
+      const el = document.getElementById('viewContainer');
+      if (app.view === 'home') {
+        if (app.step === 1) {
+          el.innerHTML = `
+            <div class="card">
+              <h2>1. Escolha a Banca</h2>
+              <p class="subtitle">Defina o perfil das questões do seu simulado PM-SP.</p>
+              <div class="grid-2">
+                <button class="opt-card" data-action="pick-banca" data-val="Vunesp"><div class="t">Vunesp</div><div class="d">Enunciados diretos e cotidiano policial.</div></button>
+                <button class="opt-card" data-action="pick-banca" data-val="FGV"><div class="t">FGV</div><div class="d">Mais interpretação e pegadinhas lógicas.</div></button>
+                <button class="opt-card" data-action="pick-banca" data-val="Misto"><div class="t">Misto (Vunesp + FGV)</div><div class="d">Treino completo alternando as bancas.</div></button>
+              </div>
+            </div>`;
+        } else if (app.step === 2) {
+          el.innerHTML = `
+            <div class="card">
+              <h2>2. Escolha a Matéria</h2>
+              <p class="subtitle">Banca selecionada: <strong>${app.banca}</strong></p>
+              <div class="grid-2">
+                ${SUBJECTS.map(s => `<button class="opt-card" data-action="pick-subject" data-val="${s.id}"><div class="t">${s.name}</div><div class="d">${s.desc}</div></button>`).join('')}
+              </div>
+              <button class="btn-secondary" style="margin-top:12px" data-action="step" data-val="1">← Voltar</button>
+            </div>`;
+        } else if (app.step === 3) {
+          const s = SUBJECTS.find(x => x.id === app.subject);
+          el.innerHTML = `
+            <div class="card">
+              <h2>3. Escolha o Tópico</h2>
+              <p class="subtitle">${s.name} • Reforce um tema específico ou pratique misto.</p>
+              <div class="grid-2">
+                <button class="opt-card" data-action="pick-topic" data-val="Misto"><div class="t">Todos os tópicos (Misto)</div><div class="d">Alterna todos os temas de ${s.name}.</div></button>
+                ${s.topics.map(t => `<button class="opt-card" data-action="pick-topic" data-val="${t}"><div class="t">${t}</div><div class="d">Foco exclusivo neste assunto.</div></button>`).join('')}
+              </div>
+              <button class="btn-secondary" style="margin-top:12px" data-action="step" data-val="2">← Voltar</button>
+            </div>`;
+        } else {
+          el.innerHTML = `
+            <div class="card">
+              <h2>4. Quantidade de Questões</h2>
+              <p class="subtitle">${SUBJECTS.find(x => x.id === app.subject).name} • Tópico: <strong>${app.topic}</strong></p>
+              <div class="grid-2">
+                ${[5, 10, 15, 20].map(q => `<button class="opt-card ${app.qty === q ? 'selected' : ''}" data-action="pick-qty" data-val="${q}"><div class="t">${q} questões</div><div class="d">Sessão rápida offline.</div></button>`).join('')}
+              </div>
+              <button class="btn-primary" data-action="start-quiz">Iniciar Simulado →</button>
+              <button class="btn-secondary" style="margin-top:10px" data-action="step" data-val="3">← Voltar</button>
+            </div>`;
+        }
+      } else if (app.view === 'quiz') {
+        const q = app.quiz[app.idx];
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        el.innerHTML = `
+          <div class="card">
+            <div class="q-meta">
+              <span class="badge">${q.banca} • ${q.topic}</span>
+              <span>Questão ${app.idx + 1} de ${app.quiz.length}</span>
+            </div>
+            <div class="q-text">${q.text}</div>
+            <div>
+              ${q.alts.map((a, i) => {
+                let cls = 'alt';
+                if (app.confirmed) {
+                  if (i === q.correct) cls += ' correct';
+                  else if (i === app.chosen) cls += ' wrong';
+                } else if (i === app.chosen) cls += ' selected';
+                return `<button class="${cls}" data-action="choose-alt" data-val="${i}"><span class="alt-letter">${letters[i]}</span><span>${a}</span></button>`;
+              }).join('')}
+            </div>
+            ${!app.confirmed
+              ? `<button class="btn-primary" data-action="confirm-alt" ${app.chosen === null ? 'disabled' : ''}>Confirmar Resposta</button>`
+              : `<div class="tip-box"><strong>🌿 Dica da Olívia:</strong> ${q.tip}</div>
+                 <button class="btn-primary" data-action="next-q">${app.idx + 1 < app.quiz.length ? 'Próxima Questão →' : 'Ver Relatório Final'}</button>`
+            }
+          </div>`;
+      } else if (app.view === 'report') {
+        const total = app.quiz.length;
+        const pct = Math.round((app.sessionOk / total) * 100);
+        const secs = Math.max(1, Math.round((Date.now() - app.startTime) / 1000));
+        el.innerHTML = `
+          <div class="card">
+            <h2>Relatório Final</h2>
+            <p class="subtitle">Excelente treino no <strong>OLÍVIA APROVA</strong>!</p>
+            <div class="report-grid">
+              <div class="report-cell"><div class="n">${app.sessionOk}/${total}</div><div class="l">Acertos</div></div>
+              <div class="report-cell"><div class="n">${pct}%</div><div class="l">Aproveitamento</div></div>
+              <div class="report-cell"><div class="n">+${app.sessionOk * 10}</div><div class="l">XP Ganho</div></div>
+              <div class="report-cell"><div class="n">${secs}s</div><div class="l">Tempo</div></div>
+            </div>
+            <button class="btn-primary" data-action="go-home">Novo Simulado</button>
+          </div>`;
+      } else if (app.view === 'classroom') {
+        el.innerHTML = `
+          <div class="card">
+            <h2>🌿 Sala de Aula — Olívia Aprova</h2>
+            <p class="subtitle">Toque em um tópico para revisar a dica estratégica e praticar na hora.</p>
+            ${SUBJECTS.map(s => `
+              <h3 style="margin:14px 0 6px; font-size:0.95rem; color:var(--olive-light);">${s.name}</h3>
+              ${s.topics.map(t => `
+                <div class="topic-item">
+                  <button class="topic-head" data-action="toggle-topic">${t}<span>▼</span></button>
+                  <div class="topic-body">
+                    <p style="margin:0 0 10px;"><strong>Dica da Olívia:</strong> ${CLASSROOM_TIPS[t] || 'Leia com atenção o comando da questão e elimine alternativas extremas.'}</p>
+                    <button class="btn-secondary" data-action="practice-topic" data-subj="${s.id}" data-topic="${t}">Praticar este tópico →</button>
+                  </div>
+                </div>`).join('')}
+            `).join('')}
+          </div>`;
+      } else if (app.view === 'errors') {
+        el.innerHTML = `
+          <div class="card">
+            <h2>Caderno de Erros</h2>
+            <p class="subtitle">Revise os pontos que precisam de reforço.</p>
+            ${state.errors.length === 0
+              ? '<p class="subtitle">Nenhum erro registrado ainda. Continue firme!</p>'
+              : state.errors.map(e => `<div class="tip-box"><strong>${e.subject} • ${e.topic}</strong><br>${e.tip}</div>`).join('') +
+                '<button class="btn-secondary" style="margin-top:12px" data-action="clear-errors">Limpar Caderno de Erros</button>'
+            }
+          </div>`;
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const act = btn.dataset.action;
+      if (act === 'go-home') { app.view = 'home'; app.step = 1; render(); }
+      else if (act === 'nav') { app.view = btn.dataset.view; render(); }
+      else if (act === 'step') { app.step = Number(btn.dataset.val); render(); }
+      else if (act === 'pick-banca') { app.banca = btn.dataset.val; app.step = 2; render(); }
+      else if (act === 'pick-subject') { app.subject = btn.dataset.val; app.step = 3; render(); }
+      else if (act === 'pick-topic') { app.topic = btn.dataset.val; app.step = 4; render(); }
+      else if (act === 'pick-qty') { app.qty = Number(btn.dataset.val); render(); }
+      else if (act === 'start-quiz') { startQuiz(); }
+      else if (act === 'choose-alt' && !app.confirmed) { app.chosen = Number(btn.dataset.val); render(); }
+      else if (act === 'confirm-alt' && app.chosen !== null && !app.confirmed) {
+        const q = app.quiz[app.idx];
+        app.confirmed = true;
+        state.answered++;
+        if (app.chosen === q.correct) {
+          state.correct++; state.xp += 10; app.sessionOk++;
+        } else {
+          state.errors.unshift({ subject: q.subject, topic: q.topic, tip: q.tip });
+          state.errors = state.errors.slice(0, 30);
+        }
+        saveState(); render();
+      }
+      else if (act === 'next-q') {
+        if (app.idx + 1 < app.quiz.length) { app.idx++; app.chosen = null; app.confirmed = false; }
+        else { app.view = 'report'; }
+        render();
+      }
+      else if (act === 'toggle-topic') { btn.parentElement.classList.toggle('open'); }
+      else if (act === 'practice-topic') {
+        app.banca = 'Misto'; app.subject = btn.dataset.subj; app.topic = btn.dataset.topic; app.qty = 5;
+        startQuiz();
+      }
+      else if (act === 'clear-errors') { state.errors = []; saveState(); render(); }
+    });
+
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
