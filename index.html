@@ -145,6 +145,11 @@
     }
     .hidden { display: none !important; }
   </style>
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#6b8e23">
+<link rel="apple-touch-icon" href="./logo-olivia.jpg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Olívia Aprova">
 </head>
 <body>
   <div class="app">
@@ -453,5 +458,12 @@
       });
     }
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>
