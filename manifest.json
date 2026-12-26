@@ -1,0 +1,22 @@
+{
+  "name": "Olívia Aprova — Simulador PM-SP",
+  "short_name": "Olívia Aprova",
+  "description": "Simulador de questões e sala de aula para o concurso da PM-SP.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1410",
+  "theme_color": "#6b8e23",
+  "icons": [
+    {
+      "src": "./logo-olivia.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "./logo-olivia.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
