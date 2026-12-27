@@ -35,12 +35,49 @@
       font-family: inherit; cursor: pointer;
       touch-action: manipulation; border: none; color: inherit;
     }
+
+    /* Splash Screen de Vídeo */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splashVideo {
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      object-fit: contain;
+    }
+    #skipSplash {
+      position: absolute;
+      bottom: 28px;
+      right: 20px;
+      background: rgba(15, 20, 16, 0.78);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
     .app { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
     header {
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; padding: 10px 14px;
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); margin-bottom: 14px;
+      flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .logo-box {
@@ -51,10 +88,10 @@
     .logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .brand-title { font-size: 1rem; font-weight: 800; letter-spacing: 0.4px; color: var(--olive-light); line-height: 1.1; }
     .brand-sub { font-size: 0.72rem; color: var(--muted); }
-    .header-actions { display: flex; gap: 8px; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .btn-pill {
       background: var(--surface-2); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      padding: 8px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
     }
     .btn-pill.active, .btn-pill:hover { border-color: var(--olive-light); color: var(--olive-light); }
     .stats-bar {
@@ -143,15 +180,15 @@
     footer {
       text-align: center; font-size: 0.74rem; color: var(--muted); margin-top: 18px;
     }
-    .hidden { display: none !important; }
   </style>
-  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#6b8e23">
-<link rel="apple-touch-icon" href="./logo-olivia.jpg">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Olívia Aprova">
 </head>
 <body>
+  <!-- Tela de Abertura em Vídeo -->
+  <div id="splashScreen">
+    <video id="splashVideo" src="./intro.mp4" autoplay muted playsinline></video>
+    <button id="skipSplash" type="button">Pular →</button>
+  </div>
+
   <div class="app">
     <header>
       <div class="brand" data-action="go-home" title="Voltar ao início">
@@ -184,7 +221,29 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'olivia_aprova_v1';
+    /* Controle do Vídeo de Abertura */
+    (function initSplash() {
+      const splash = document.getElementById('splashScreen');
+      const video = document.getElementById('splashVideo');
+      const skip = document.getElementById('skipSplash');
+      if (!splash) return;
+
+      let closed = false;
+      function closeSplash() {
+        if (closed) return;
+        closed = true;
+        splash.classList.add('hide');
+        setTimeout(() => splash.remove(), 550);
+      }
+
+      skip.addEventListener('click', closeSplash);
+      video.addEventListener('ended', closeSplash);
+      video.addEventListener('error', closeSplash);
+      // Segurança: fecha após 12s (duração do vídeo de 10s + folga)
+      setTimeout(closeSplash, 12000);
+    })();
+
+    const STORAGE_KEY = 'olivia_aprova_v2';
     const SUBJECTS = [
       { id: 'mat', name: 'Matemática', desc: 'Regra de três, razão, porcentagem, equações e geometria.', topics: ['Regra de Três', 'Razão e Proporção', 'Porcentagem e Juros', 'Equações do 1º Grau', 'Geometria Plana', 'MDC e MMC'] },
       { id: 'por', name: 'Língua Portuguesa', desc: 'Interpretação, crase, concordância, pontuação e regência.', topics: ['Interpretação de Texto', 'Pontuação', 'Crase', 'Concordância Verbal', 'Regência Verbal', 'Classes Gramaticais'] },
@@ -195,14 +254,87 @@
 
     const CLASSROOM_TIPS = {
       'Regra de Três': 'Verifique sempre se as grandezas são diretamente ou inversamente proporcionais antes de multiplicar cruzado.',
-      'Razão e Proporção': 'Lembre-se de colocar as grandezas na mesma unidade de medida (tudo em minutos ou tudo em horas).',
-      'Porcentagem e Juros': 'Aumento de 20% seguido de desconto de 20% nunca volta ao valor inicial: resulta em queda de 4%.',
+      'Razão e Proporção': 'Coloque todas as grandezas na mesma unidade de medida (tudo em minutos ou tudo em horas).',
+      'Porcentagem e Juros': 'Aumento de 20% seguido de desconto de 20% resulta em queda de 4%, nunca volta ao valor inicial.',
       'Equações do 1º Grau': 'Traduza o texto em partes: "o dobro de um número menos 5" vira 2x - 5.',
-      'Geometria Plana': 'Perímetro é a soma dos lados (contorno); área é o preenchimento interno.',
-      'MDC e MMC': 'MMC costuma aparecer em problemas de "encontros simultâneos"; MDC em "dividir em partes iguais máximas".',
+      'Geometria Plana': 'Perímetro é a soma dos lados (contorno); área é a superfície interna.',
+      'MDC e MMC': 'MMC aparece em problemas de "encontros simultâneos"; MDC em "dividir em partes iguais máximas".',
+      'Interpretação de Texto': 'Diferencie o que o texto afirma explicitamente do que apenas extrapola ou inventa.',
       'Pontuação': 'Nunca separe o sujeito do verbo com apenas uma vírgula.',
-      'Crase': 'Use o teste da troca por palavra masculina: se virar "ao", há crase.',
-      'Microsoft Excel': 'Fórmulas sempre começam com =. Fique atento às funções SE, SOMA, MÉDIA e PROCV.'
+      'Crase': 'Troque a palavra feminina por uma masculina: se virar "ao", há crase.',
+      'Concordância Verbal': 'O verbo "haver" no sentido de existir é impessoal e fica sempre no singular.',
+      'Regência Verbal': 'No sentido de "morar", o verbo assistir não existe; no sentido de "presenciar", exige a preposição "a".',
+      'Classes Gramaticais': 'Adjetivos caracterizam substantivos; advérbios modificam verbos, adjetivos ou outros advérbios.',
+      'História do Brasil': 'Foque em Era Vargas, Ditadura Militar, República Velha e Redemocratização (Constituição de 1988).',
+      'Geografia do Brasil': 'Revise biomas brasileiros, hidrografia, urbanização e fontes de energia.',
+      'Atualidades': 'Acompanhe temas de segurança pública, tecnologia, clima e geopolítica recente.',
+      'Organização Política': 'Os Três Poderes (Executivo, Legislativo e Judiciário) são independentes e harmônicos entre si.',
+      'Meio Ambiente': 'Sustentabilidade equilibra desenvolvimento econômico, social e preservação ambiental.',
+      'Princípios (LIMPE)': 'Legalidade, Impessoalidade, Moralidade, Publicidade e Eficiência (Art. 37 da CF/88).',
+      'Direitos Fundamentais': 'A casa é asilo inviolável, salvo flagrante delito, desastre, prestar socorro ou ordem judicial durante o dia.',
+      'Constituição de SP': 'A Segurança Pública em SP é exercida pela Polícia Civil, Polícia Militar e Polícia Penal.',
+      'Servidores Públicos': 'A investidura em cargo público efetivo depende de aprovação prévia em concurso público.',
+      'Improbidade': 'A Lei de Improbidade exige a comprovação de dolo (vontade livre e consciente) para configurar ato ímprobo.',
+      'Microsoft Excel': 'Fórmulas sempre começam com =. Atenção às funções SOMA, MÉDIA, SE e CONT.SE.',
+      'Microsoft Word': 'Ctrl+N (negrito), Ctrl+I (itálico), Ctrl+S (sublinhado), Ctrl+Z (desfazer) e Ctrl+B (salvar).',
+      'Windows 10/11': 'Win+L bloqueia a tela; Win+D mostra a área de trabalho; Win+E abre o Explorador de Arquivos.',
+      'Internet e Redes': 'HTTPS indica conexão criptografada. Navegação anônima não salva histórico local, mas não te torna invisível.',
+      'Segurança da Informação': 'Phishing é o golpe de enganar a vítima por e-mail ou link falso; Ransomware sequestra dados.'
+    };
+
+    /* Banco de Questões Variado por Tópico */
+    const QUESTION_BANK = {
+      'Pontuação': [
+        { q: 'Assinale a alternativa em que o uso da vírgula está correto.', a: ['Os policiais, durante a madrugada, reforçaram a ronda.', 'Os policiais durante a madrugada, reforçaram a ronda.', 'Os policiais, reforçaram a ronda durante a madrugada.', 'Os policiais reforçaram, a ronda durante a madrugada.', 'Durante a madrugada os policiais, reforçaram a ronda.'], c: 0, tip: 'Termos deslocados intercalados ("durante a madrugada") ficam entre vírgulas.' },
+        { q: 'Em qual frase há erro grave de pontuação por separar sujeito e verbo?', a: ['A viatura da patrulha rural, chegou rapidamente ao local.', 'Chegou rapidamente ao local, cansado, o policial.', 'O comandante, sempre atento, orientou a equipe.', 'Ontem à noite, houve fiscalização na rodovia.', 'Portanto, todos cumpriram a escala prevista.'], c: 0, tip: 'Nunca se separa o sujeito ("A viatura da patrulha rural") do verbo ("chegou") com uma única vírgula.' },
+        { q: 'Qual sinal de pontuação é ideal para introduzir uma enumeração de equipamentos?', a: ['Dois-pontos (:)', 'Ponto e vírgula (;)', 'Ponto de exclamação (!)', 'Reticências (...)', 'Aspas ("")'], c: 0, tip: 'Dois-pontos introduzem explicações, citações ou enumerações.' },
+        { q: 'Na frase "Não saia sem o rádio, pois o sinal está fraco", a vírgula antes de "pois" é:', a: ['Obrigatória, separando oração coordenada explicativa.', 'Proibida, pois quebra a unidade do sujeito.', 'Facultativa em qualquer contexto.', 'Substituível por dois-pontos sem ajuste.', 'Usada apenas por estilo poético.'], c: 0, tip: 'Conjunções explicativas ("pois", "porque", "que") são precedidas de vírgula.' },
+        { q: 'Assinale a frase com aposto corretamente isolado por vírgulas:', a: ['São Paulo, a maior cidade do país, possui amplo efetivo policial.', 'São Paulo a maior cidade do país, possui amplo efetivo policial.', 'São Paulo, a maior cidade do país possui amplo efetivo policial.', 'São Paulo a maior cidade, do país possui amplo efetivo policial.', 'São Paulo possui, amplo efetivo policial, a maior cidade.'], c: 0, tip: 'O aposto explicativo ("a maior cidade do país") deve vir isolado por vírgulas.' }
+      ],
+      'Crase': [
+        { q: 'Assinale a alternativa em que o acento indicativo de crase está correto:', a: ['A equipe foi à delegacia registrar a ocorrência.', 'A equipe foi à pé até o local do fato.', 'O policial entregou o documento à ele.', 'O curso começará à partir de segunda-feira.', 'Ele se referiu à todos os candidatos.'], c: 0, tip: 'Troque "delegacia" por "quartel": "foi ao quartel". Se couber "ao", tem crase.' },
+        { q: 'Em qual das opções NÃO ocorre crase?', a: ['O soldado ficou frente a frente com a testemunha.', 'A viatura retornou às 22 horas.', 'Dirigiu-se à sala de operações.', 'O texto faz referência à Constituição.', 'Saiu à procura do suspeito.'], c: 0, tip: 'Não se usa crase entre palavras repetidas ("frente a frente", "dia a dia").' },
+        { q: 'Complete corretamente: "O atendimento ocorre de segunda ___ sexta, das 8h ___ 18h."', a: ['a / às', 'à / as', 'à / às', 'a / as', 'ha / às'], c: 0, tip: 'Sem artigo antes de "segunda" (a sexta); com artigo antes de horas determinadas (às 18h).' },
+        { q: 'Há uso facultativo da crase em:', a: ['Entregou o relatório à (ou a) sua supervisora.', 'Foi à Bahia em missão oficial.', 'Referiu-se à norma estadual.', 'Chegou à meia-noite.', 'Entrou às pressas no prédio.'], c: 0, tip: 'A crase é facultativa antes de pronome possessivo feminino singular ("sua"), nome próprio feminino e após "até".' }
+      ],
+      'Concordância Verbal': [
+        { q: 'Assinale a frase correta quanto à concordância verbal:', a: ['Havia muitos candidatos na sala de prova.', 'Haviam muitos candidatos na sala de prova.', 'Fazem cinco anos que ele estuda para a PM.', 'Aconteceu vários imprevistos ontem.', 'Sobraram pouca munição no depósito.'], c: 0, tip: '"Haver" no sentido de existir fica sempre no singular.' },
+        { q: 'Qual alternativa apresenta concordância verbal correta com o verbo "fazer"?', a: ['Faz dois meses que o edital foi publicado.', 'Fazem dois meses que o edital foi publicado.', 'Fizeram dois meses desde a prova.', 'Fará dois meses ontem.', 'Fazem muito tempo que ele espera.'], c: 0, tip: '"Fazer" indicando tempo decorrido é impessoal e permanece no singular.' },
+        { q: 'Indique a opção correta:', a: ['Precisa-se de novos voluntários para o projeto.', 'Precisam-se de novos voluntários para o projeto.', 'Aluga-se salas comerciais no centro.', 'Vende-se armas antigas na feira.', 'Conserta-se viaturas na oficina.'], c: 0, tip: 'Com preposição ("de"), o verbo fica no singular (índice de indeterminação do sujeito).' }
+      ],
+      'Microsoft Excel': [
+        { q: 'No Excel, qual fórmula soma corretamente os valores da célula A1 até A10?', a: ['=SOMA(A1:A10)', '=SOMA(A1;A10)', 'SOMA(A1:A10)', '=ADICIONAR(A1:A10)', '=TOTAL(A1-A10)'], c: 0, tip: 'Dois-pontos (:) indica intervalo contínuo (até). Ponto e vírgula (;) significa "e".' },
+        { q: 'Qual função retorna a média aritmética de um intervalo de células no Excel?', a: ['=MÉDIA(B1:B5)', '=MEDIA.SE(B1:B5)', '=MED(B1:B5)', '=CONT.VALORES(B1:B5)', '=DIVIDIR(B1:B5)'], c: 0, tip: 'A função oficial em português é =MÉDIA (com acento).' },
+        { q: 'Para fixar uma célula (referência absoluta) ao arrastar uma fórmula no Excel, usa-se o símbolo:', a: ['$', '#', '%', '&', '@'], c: 0, tip: 'Exemplo: =$A$1 trava coluna e linha ao copiar a fórmula.' },
+        { q: 'Na função =SE(A1>=7;"Aprovado";"Reprovado"), se A1 valer 6, o resultado será:', a: ['Reprovado', 'Aprovado', '7', '6', 'ERRO'], c: 0, tip: 'Como 6 não é maior ou igual a 7, o Excel exibe o terceiro argumento (valor se falso).' },
+        { q: 'Qual função conta apenas as células que contêm números em um intervalo?', a: ['=CONT.NÚM(A1:A20)', '=CONT.VALORES(A1:A20)', '=SOMA(A1:A20)', '=MÁXIMO(A1:A20)', '=PROCV(A1:A20)'], c: 0, tip: 'CONT.NÚM conta apenas números; CONT.VALORES conta qualquer célula não vazia.' }
+      ],
+      'Microsoft Word': [
+        { q: 'No Microsoft Word (em português), qual atalho salva o documento atual?', a: ['Ctrl + B', 'Ctrl + S', 'Ctrl + N', 'Ctrl + I', 'Ctrl + P'], c: 0, tip: 'No Word em português, Ctrl+B salva e Ctrl+S sublinha.' },
+        { q: 'Qual atalho desfaz a última ação realizada no Word?', a: ['Ctrl + Z', 'Ctrl + Y', 'Ctrl + X', 'Ctrl + C', 'Ctrl + A'], c: 0, tip: 'Ctrl+Z desfaz; Ctrl+Y refaz.' },
+        { q: 'Para alinhar um parágrafo igualmente às margens esquerda e direita, usa-se:', a: ['Justificar', 'Centralizar', 'Alinhar à direita', 'Recuo deslocado', 'Espaçamento duplo'], c: 0, tip: 'Justificar deixa as duas bordas laterais retas.' }
+      ],
+      'Princípios (LIMPE)': [
+        { q: 'Qual princípio da Administração Pública determina que o agente só pode fazer o que a lei autoriza?', a: ['Legalidade', 'Impessoalidade', 'Moralidade', 'Publicidade', 'Eficiência'], c: 0, tip: 'No setor público, a legalidade é estrita: só se faz o que está previsto em lei.' },
+        { q: 'A proibição de usar o nome ou a imagem do gestor em obras públicas para promoção pessoal decorre da:', a: ['Impessoalidade', 'Eficiência', 'Supremacia', 'Autotutela', 'Publicidade'], c: 0, tip: 'A atuação administrativa deve visar o interesse público, não o benefício pessoal.' },
+        { q: 'Qual princípio foi incluído pela Emenda Constitucional nº 19/1998 no art. 37 da CF?', a: ['Eficiência', 'Legalidade', 'Moralidade', 'Publicidade', 'Impessoalidade'], c: 0, tip: 'A Eficiência entrou em 1998 para exigir presteza, perfeição e rendimento funcional.' },
+        { q: 'A divulgação oficial dos atos administrativos para conhecimento do público refere-se ao princípio da:', a: ['Publicidade', 'Moralidade', 'Legalidade', 'Eficiência', 'Razoabilidade'], c: 0, tip: 'Publicidade garante transparência e controle social dos atos públicos.' }
+      ],
+      'Direitos Fundamentais': [
+        { q: 'Segundo a CF/88, a entrada forçada em residência sem consentimento do morador é permitida por ordem judicial:', a: ['Apenas durante o dia.', 'A qualquer hora do dia ou da noite.', 'Apenas durante a noite.', 'Somente nos finais de semana.', 'Em nenhuma hipótese.'], c: 0, tip: 'Ordem judicial = somente de dia. Flagrante, desastre ou socorro = qualquer hora.' },
+        { q: 'A respeito da liberdade de reunião pacífica sem armas em locais abertos ao público, a Constituição exige:', a: ['Apenas prévio aviso à autoridade competente.', 'Autorização formal do Poder Judiciário.', 'Pagamento de taxa municipal.', 'Permissão expressa da Polícia Militar.', 'Assinatura de dez testemunhas.'], c: 0, tip: 'Reunião pacífica independe de autorização, exigindo apenas aviso prévio.' },
+        { q: 'Ninguém será considerado culpado até:', a: ['O trânsito em julgado de sentença penal condenatória.', 'A lavratura do boletim de ocorrência.', 'O indiciamento pelo delegado.', 'O oferecimento da denúncia.', 'A decisão de primeira instância.'], c: 0, tip: 'Princípio da presunção de inocência (art. 5º, LVII da CF/88).' }
+      ],
+      'História do Brasil': [
+        { q: 'Qual evento marcou o fim da chamada República Velha (1889–1930) no Brasil?', a: ['A Revolução de 1930, que levou Getúlio Vargas ao poder.', 'A Proclamação da Independência.', 'A Guerra do Paraguai.', 'O Plano Real.', 'A Constituição de 1988.'], c: 0, tip: 'Em 1930, Vargas rompeu a política do "café com leite".' },
+        { q: 'A Revolução Constitucionalista de 1932 teve como principal palco o estado de:', a: ['São Paulo', 'Rio Grande do Sul', 'Minas Gerais', 'Bahia', 'Pernambuco'], c: 0, tip: 'Os paulistas exigiam uma nova Constituição para o país, promulgada em 1934.' },
+        { q: 'Qual Constituição brasileira ficou conhecida como "Constituição Cidadã"?', a: ['A Constituição de 1988', 'A Constituição de 1937', 'A Constituição de 1824', 'A Constituição de 1967', 'A Constituição de 1891'], c: 0, tip: 'Promulgada após a redemocratização, ampliou os direitos sociais e civis.' }
+      ],
+      'Segurança da Informação': [
+        { q: 'O ataque que engana o usuário com e-mails ou links falsos para roubar senhas é chamado de:', a: ['Phishing', 'Firewall', 'Backup', 'VPN', 'Cookie'], c: 0, tip: 'Phishing vem de "pescar" dados sensíveis da vítima.' },
+        { q: 'Um código malicioso que criptografa os arquivos do computador e exige resgate é o:', a: ['Ransomware', 'Antivírus', 'Spyware', 'Adware', 'Bluetooth'], c: 0, tip: '"Ransom" significa resgate em inglês.' },
+        { q: 'Qual recurso cria uma cópia de segurança dos arquivos para recuperação em caso de perda?', a: ['Backup', 'Phishing', 'Trojan', 'Spam', 'Rootkit'], c: 0, tip: 'Fazer backup periodicamente é a principal defesa contra perda de dados e ransomware.' }
+      ]
     };
 
     function loadState() {
@@ -210,7 +342,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return { xp: 0, answered: 0, correct: 0, errors: [], seen: [] };
+      return { xp: 0, answered: 0, correct: 0, errors: [], seen: {} };
     }
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -236,55 +368,134 @@
       document.getElementById('errCount').textContent = state.errors.length;
     }
 
-    function buildQuestion(subj, topic, banca, n) {
-      const b = banca === 'Misto' ? (n % 2 === 0 ? 'Vunesp' : 'FGV') : banca;
-      if (subj.id === 'mat' && topic === 'Regra de Três') {
-        const viaturas = 3 + (n % 4);
-        const horas = 4 + (n % 3);
-        const novas = viaturas + 2;
-        const ans = ((viaturas * horas) / novas).toFixed(1).replace('.0', '');
+    function shuffleAlts(alts, correctIndex) {
+      const correctText = alts[correctIndex];
+      const copy = alts.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return { alts: copy, correct: copy.indexOf(correctText) };
+    }
+
+    function generateMathQuestion(topic, b, seed) {
+      if (topic === 'Regra de Três') {
+        const viaturas = 2 + (seed % 5);
+        const horas = 3 + ((seed * 3) % 5);
+        const novas = viaturas + 1 + (seed % 3);
+        const val = (viaturas * horas) / novas;
+        const ans = Number.isInteger(val) ? `${val} h` : `${val.toFixed(1)} h`;
+        const alts = [ans, `${(val + 1.2).toFixed(1)} h`, `${Math.max(0.5, val - 0.8).toFixed(1)} h`, `${(val + 2.4).toFixed(1)} h`, `${(val + 0.5).toFixed(1)} h`];
+        const s = shuffleAlts(alts, 0);
+        return { banca: b, topic, text: `(${b}) Em uma operação, ${viaturas} viaturas fazem a ronda de um bairro em ${horas} horas. Mantendo o mesmo ritmo, quantas horas levarão ${novas} viaturas para concluir a mesma ronda?`, alts: s.alts, correct: s.correct, tip: `Grandezas inversamente proporcionais: (${viaturas} × ${horas}) ÷ ${novas} = ${ans}.` };
+      }
+      if (topic === 'Porcentagem e Juros') {
+        const base = 150 + (seed % 8) * 50;
+        const pct = 10 + (seed % 5) * 5;
+        const isDiscount = seed % 2 === 0;
+        const delta = (base * pct) / 100;
+        const res = isDiscount ? base - delta : base + delta;
+        const alts = [`R$ ${res},00`, `R$ ${res + 10},00`, `R$ ${res + 25},00`, `R$ ${Math.max(10, res - 15)},00`, `R$ ${base + pct},00`];
+        const s = shuffleAlts(alts, 0);
+        return { banca: b, topic, text: `(${b}) Um item tático custava R$ ${base},00 e recebeu um ${isDiscount ? 'desconto' : 'aumento'} de ${pct}%. Qual o novo valor?`, alts: s.alts, correct: s.correct, tip: `${pct}% de ${base} = ${delta}. ${isDiscount ? 'Subtraia' : 'Some'} ao valor inicial.` };
+      }
+      if (topic === 'Razão e Proporção') {
+        const a = 2 + (seed % 4);
+        const c = 3 + ((seed + 1) % 4);
+        const mult = 4 + (seed % 5);
+        const total = (a + c) * mult;
+        const ans = a * mult;
+        const alts = [`${ans}`, `${c * mult}`, `${ans + mult}`, `${Math.max(1, ans - 2)}`, `${total - 2}`];
+        const s = shuffleAlts(alts, 0);
+        return { banca: b, topic, text: `(${b}) Um efetivo de ${total} policiais será dividido em duas equipes na razão de ${a} para ${c}. Quantos policiais ficarão na primeira equipe?`, alts: s.alts, correct: s.correct, tip: `Some as partes (${a}+${c}=${a + c}), divida ${total} por ${a + c} (= ${mult}) e multiplique por ${a}.` };
+      }
+      if (topic === 'Equações do 1º Grau') {
+        const x = 4 + (seed % 9);
+        const k = 3 + (seed % 6);
+        const res = 2 * x + k;
+        const alts = [`${x}`, `${x + 2}`, `${Math.max(1, x - 2)}`, `${x + 4}`, `${res - k}`];
+        const s = shuffleAlts(alts, 0);
+        return { banca: b, topic, text: `(${b}) O dobro de um número somado com ${k} é igual a ${res}. Qual é esse número?`, alts: s.alts, correct: s.correct, tip: `Monte a equação: 2x + ${k} = ${res} → 2x = ${res - k} → x = ${x}.` };
+      }
+      if (topic === 'Geometria Plana') {
+        const l1 = 5 + (seed % 7);
+        const l2 = 4 + ((seed + 2) % 6);
+        const isArea = seed % 2 === 0;
+        const ans = isArea ? l1 * l2 : 2 * (l1 + l2);
+        const unit = isArea ? 'm²' : 'm';
+        const alts = [`${ans} ${unit}`, `${ans + 6} ${unit}`, `${Math.max(2, ans - 4)} ${unit}`, `${ans + 10} ${unit}`, `${l1 + l2} ${unit}`];
+        const s = shuffleAlts(alts, 0);
+        return { banca: b, topic, text: `(${b}) Um pátio retangular mede ${l1} m de comprimento por ${l2} m de largura. Qual é ${isArea ? 'a área' : 'o perímetro'} desse pátio?`, alts: s.alts, correct: s.correct, tip: isArea ? `Área = base × altura (${l1} × ${l2} = ${ans} m²).` : `Perímetro = soma dos 4 lados (2 × (${l1}+${l2}) = ${ans} m).` };
+      }
+      if (topic === 'MDC e MMC') {
+        const pairs = [[6, 8, 24], [4, 6, 12], [10, 15, 30], [12, 18, 36], [8, 12, 24]];
+        const p = pairs[seed % pairs.length];
+        const alts = [`${p[2]} min`, `${p[0] + p[1]} min`, `${p[0] * p[1]} min`, `${p[2] + 6} min`, `${Math.max(4, p[2] - 4)} min`];
+        const s = shuffleAlts(alts, 0);
+        return { banca: b, topic, text: `(${b}) Duas viaturas passam por um posto a cada ${p[0]} minutos e ${p[1]} minutos. Se saíram juntas agora, depois de quantos minutos passarão juntas novamente?`, alts: s.alts, correct: s.correct, tip: `Problema de encontro simultâneo resolve-se com MMC(${p[0]}, ${p[1]}) = ${p[2]} min.` };
+      }
+      return null;
+    }
+
+    function pickQuestionForTopic(subj, topic, banca, stepIndex, usedInSession) {
+      const b = banca === 'Misto' ? (stepIndex % 2 === 0 ? 'Vunesp' : 'FGV') : banca;
+
+      // 1. Se for Matemática, gera cálculo inédito com números diferentes a cada vez
+      if (subj.id === 'mat') {
+        const seed = Math.floor(Math.random() * 1000) + state.answered + stepIndex * 7;
+        const mq = generateMathQuestion(topic, b, seed);
+        if (mq) return { ...mq, subject: subj.name };
+      }
+
+      // 2. Se houver banco variado para o tópico, escolhe sem repetir na sessão
+      const bank = QUESTION_BANK[topic];
+      if (bank && bank.length > 0) {
+        const key = topic;
+        if (!state.seen[key]) state.seen[key] = [];
+        let candidates = bank.map((_, i) => i).filter(i => !usedInSession.has(`${topic}:${i}`) && !state.seen[key].includes(i));
+        if (candidates.length === 0) {
+          state.seen[key] = [];
+          candidates = bank.map((_, i) => i).filter(i => !usedInSession.has(`${topic}:${i}`));
+        }
+        if (candidates.length === 0) candidates = bank.map((_, i) => i);
+        const chosenIdx = candidates[Math.floor(Math.random() * candidates.length)];
+        usedInSession.add(`${topic}:${chosenIdx}`);
+        state.seen[key].push(chosenIdx);
+        const item = bank[chosenIdx];
+        const s = shuffleAlts(item.a, item.c);
         return {
-          id: `mat-r3-${n}-${Date.now()}`, banca: b, subject: subj.name, topic,
-          text: `(${b}) Em uma operação da PM-SP, ${viaturas} viaturas fazem a ronda de um setor em ${horas} horas. Mantendo o mesmo ritmo, quantas horas aproximadamente levarão ${novas} viaturas para concluir a mesma ronda?`,
-          alts: [`${ans} h`, `${(Number(ans) + 1.5).toFixed(1).replace('.0', '')} h`, `${(Number(ans) + 0.8).toFixed(1).replace('.0', '')} h`, `${Math.max(1, Number(ans) - 1).toFixed(1).replace('.0', '')} h`, `${(Number(ans) + 2.2).toFixed(1).replace('.0', '')} h`],
-          correct: 0,
-          tip: 'Regra de três inversamente proporcional: mais viaturas = menos tempo. Multiplique reto: ' + viaturas + ' × ' + horas + ' ÷ ' + novas + ' = ' + ans + ' h.'
+          banca: b, subject: subj.name, topic,
+          text: `(${b}) ${item.q}`,
+          alts: s.alts, correct: s.correct,
+          tip: item.tip
         };
       }
-      if (subj.id === 'mat' && topic === 'Porcentagem e Juros') {
-        const base = 200 + (n % 5) * 100;
-        const pct = 10 + (n % 3) * 5;
-        const res = base + (base * pct) / 100;
-        return {
-          id: `mat-pct-${n}-${Date.now()}`, banca: b, subject: subj.name, topic,
-          text: `(${b}) Um equipamento tático custava R$ ${base},00 e sofreu reajuste de ${pct}%. Qual passou a ser o novo valor?`,
-          alts: [`R$ ${res},00`, `R$ ${res + 15},00`, `R$ ${base + pct},00`, `R$ ${res - 10},00`, `R$ ${res + 30},00`],
-          correct: 0,
-          tip: `Calcule ${pct}% de ${base} = ${(base * pct) / 100} e some ao valor inicial (${base}).`
-        };
-      }
+
+      // 3. Fallback inteligente usando a dica real do tópico (caso o tópico ainda não tenha múltiplas questões no banco)
+      const tip = CLASSROOM_TIPS[topic] || `Revise os conceitos-chave de ${topic}.`;
+      const s = shuffleAlts([
+        'Aplicar corretamente a regra principal e conferir exceções no enunciado.',
+        'Marcar sempre a primeira alternativa que parecer familiar.',
+        'Ignorar palavras restritivas como "exceto", "apenas" e "incorreto".',
+        'Descartar a leitura do comando quando a questão for longa.',
+        'Chutar sem eliminar as opções claramente contraditórias.'
+      ], 0);
       return {
-        id: `${subj.id}-${topic}-${n}-${Date.now()}`, banca: b, subject: subj.name, topic,
-        text: `(${b} • ${topic}) Em uma prova de ${subj.name} no estilo ${b}, qual conduta garante maior segurança ao marcar a alternativa correta em questões de "${topic}"?`,
-        alts: [
-          'Identificar a palavra-chave do comando e eliminar as alternativas extremas.',
-          'Marcar sempre a alternativa mais longa sem revisar o enunciado.',
-          'Ignorar exceções da regra geral e palavras como "exceto" ou "incorreto".',
-          'Responder por intuição rápida antes de ler todas as opções.',
-          'Desconsiderar o contexto apresentado no texto-base.'
-        ],
-        correct: 0,
-        tip: CLASSROOM_TIPS[topic] || `Na banca ${b}, leia o comando com calma e destaque restrições como "incorreto", "exceto" e "sempre".`
+        banca: b, subject: subj.name, topic,
+        text: `(${b} • ${topic}) Para acertar uma questão de "${topic}" com segurança na prova da PM-SP, qual é a melhor estratégia?`,
+        alts: s.alts, correct: s.correct, tip
       };
     }
 
     function startQuiz() {
       const subj = SUBJECTS.find(s => s.id === app.subject) || SUBJECTS[0];
       const list = [];
+      const usedInSession = new Set();
       for (let i = 0; i < app.qty; i++) {
         const t = app.topic === 'Misto' ? subj.topics[i % subj.topics.length] : app.topic;
-        list.push(buildQuestion(subj, t, app.banca, i + 1 + state.answered));
+        list.push(pickQuestionForTopic(subj, t, app.banca, i + 1, usedInSession));
       }
+      saveState();
       app.quiz = list; app.idx = 0; app.chosen = null; app.confirmed = false;
       app.sessionOk = 0; app.startTime = Date.now(); app.view = 'quiz';
       render();
@@ -323,7 +534,7 @@
               <p class="subtitle">${s.name} • Reforce um tema específico ou pratique misto.</p>
               <div class="grid-2">
                 <button class="opt-card" data-action="pick-topic" data-val="Misto"><div class="t">Todos os tópicos (Misto)</div><div class="d">Alterna todos os temas de ${s.name}.</div></button>
-                ${s.topics.map(t => `<button class="opt-card" data-action="pick-topic" data-val="${t}"><div class="t">${t}</div><div class="d">Foco exclusivo neste assunto.</div></button>`).join('')}
+                ${s.topics.map(t => `<button class="opt-card" data-action="pick-topic" data-val="${t}"><div class="t">${t}</div><div class="d">Questões variadas deste assunto.</div></button>`).join('')}
               </div>
               <button class="btn-secondary" style="margin-top:12px" data-action="step" data-val="2">← Voltar</button>
             </div>`;
@@ -333,7 +544,7 @@
               <h2>4. Quantidade de Questões</h2>
               <p class="subtitle">${SUBJECTS.find(x => x.id === app.subject).name} • Tópico: <strong>${app.topic}</strong></p>
               <div class="grid-2">
-                ${[5, 10, 15, 20].map(q => `<button class="opt-card ${app.qty === q ? 'selected' : ''}" data-action="pick-qty" data-val="${q}"><div class="t">${q} questões</div><div class="d">Sessão rápida offline.</div></button>`).join('')}
+                ${[5, 10, 15, 20].map(q => `<button class="opt-card ${app.qty === q ? 'selected' : ''}" data-action="pick-qty" data-val="${q}"><div class="t">${q} questões</div><div class="d">Sem repetição na sessão.</div></button>`).join('')}
               </div>
               <button class="btn-primary" data-action="start-quiz">Iniciar Simulado →</button>
               <button class="btn-secondary" style="margin-top:10px" data-action="step" data-val="3">← Voltar</button>
@@ -458,12 +669,5 @@
       });
     }
   </script>
-  <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-</script>
 </body>
 </html>
