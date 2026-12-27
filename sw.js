@@ -1,9 +1,9 @@
-const CACHE_NAME = 'olivia-aprova-v4';
+const CACHE_NAME = 'olivia-aprova-v6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './logo-olivia.jpg?v=4'
+  './logo-olivia.jpg'
 ];
 
 self.addEventListener('install', (event) => {
