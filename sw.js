@@ -1,4 +1,4 @@
-const CACHE_NAME = 'olivia-aprova-v1';
+const CACHE_NAME = 'olivia-aprova-v3';
 const ASSETS = [
   './',
   './index.html',
