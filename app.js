@@ -22,11 +22,25 @@
 const STORAGE_KEY = 'olivia_aprova_v2';
 
 const RANKS = [
-  { name: 'Recruta', min: 0 },
-  { name: 'Cabo', min: 40 },
-  { name: 'Sargento', min: 120 },
-  { name: 'Tenente', min: 250 },
-  { name: 'Capitão', min: 500 }
+  { name: 'Conscrito', min: 0 },
+  { name: 'Recruta', min: 50 },
+  { name: 'Soldado', min: 130 },
+  { name: 'Cabo', min: 250 },
+  { name: '3º Sargento', min: 420 },
+  { name: '2º Sargento', min: 650 },
+  { name: '1º Sargento', min: 950 },
+  { name: 'Subtenente', min: 1350 },
+  { name: 'Aspirante a Oficial', min: 1850 },
+  { name: '2º Tenente', min: 2450 },
+  { name: '1º Tenente', min: 3200 },
+  { name: 'Capitão', min: 4100 },
+  { name: 'Major', min: 5200 },
+  { name: 'Tenente-Coronel', min: 6500 },
+  { name: 'Coronel', min: 8100 },
+  { name: 'General de Brigada', min: 10000 },
+  { name: 'General de Divisão', min: 12500 },
+  { name: 'General de Exército', min: 15500 },
+  { name: 'Marechal', min: 20000 }
 ];
 
 const SUBJECTS = [
@@ -193,7 +207,8 @@ function defaultState() {
     history: [], bySubject: {},
     streak: 0, lastDay: '',
     dailyGoal: 10, dailyCount: 0, dailyDate: todayKey(),
-    perfectCount: 0
+    perfectCount: 0,
+    unlockedMedals: []
   };
 }
 
@@ -448,12 +463,49 @@ function startErrorQuiz() {
   startQuiz(list, 'Revisão de Erros');
 }
 
+function getMedals() {
+  return [
+    { id: 'first_quiz', ico: '🎯', title: 'Primeiro Passo', desc: 'Concluir 1 simulado', xpBonus: 25, unlocked: state.history.length >= 1 },
+    { id: 'perfect_1', ico: '💯', title: 'Gabaritou!', desc: 'Acertar 100% em um simulado', xpBonus: 60, unlocked: (state.perfectCount || 0) >= 1 },
+    { id: 'streak_3', ico: '🔥', title: 'Foco Total', desc: '3 dias seguidos estudando', xpBonus: 80, unlocked: (state.streak || 0) >= 3 },
+    { id: 'ans_50', ico: '📚', title: 'Firme no Estudo', desc: 'Resolver 50 questões no total', xpBonus: 120, unlocked: state.answered >= 50 },
+    { id: 'ans_200', ico: '🦅', title: 'Veterano', desc: 'Resolver 200 questões no total', xpBonus: 300, unlocked: state.answered >= 200 },
+    { id: 'rank_cabo', ico: '🛡️', title: 'Patente Cabo', desc: 'Alcançar 250 XP', xpBonus: 100, unlocked: state.xp >= 250 },
+    { id: 'rank_sgt', ico: '⭐', title: 'Patente 3º Sargento', desc: 'Alcançar 420 XP', xpBonus: 150, unlocked: state.xp >= 420 },
+    { id: 'rank_ten', ico: '⚔️', title: 'Oficial Subalterno', desc: 'Chegar a 2º Tenente (2.450 XP)', xpBonus: 400, unlocked: state.xp >= 2450 },
+    { id: 'rank_cap', ico: '🏅', title: 'Capitão', desc: 'Alcançar 4.100 XP', xpBonus: 600, unlocked: state.xp >= 4100 },
+    { id: 'rank_cel', ico: '👑', title: 'Coronel', desc: 'Alcançar 8.100 XP', xpBonus: 1000, unlocked: state.xp >= 8100 }
+  ];
+}
+
+function checkMedals() {
+  if (!state.unlockedMedals) state.unlockedMedals = [];
+  let bonusTotal = 0;
+  const newlyUnlocked = [];
+
+  for (const m of getMedals()) {
+    if (m.unlocked && !state.unlockedMedals.includes(m.id)) {
+      state.unlockedMedals.push(m.id);
+      bonusTotal += m.xpBonus;
+      newlyUnlocked.push(m.title);
+    }
+  }
+
+  if (bonusTotal > 0) {
+    state.xp += bonusTotal;
+    app.sessionXp += bonusTotal;
+    showXpToast(`+${bonusTotal} XP (Conquista!)`);
+    buzz([50, 30, 70]);
+    saveState();
+  }
+  return newlyUnlocked;
+}
+
 function finalizeQuiz() {
   const total = app.quiz.length;
   const secs = Math.max(1, Math.round((Date.now() - app.startTime) / 1000));
   const oldRank = getRankInfo(app.sessionStartXp).name;
-  const newRank = getRankInfo(state.xp).name;
-  app.promotedTo = oldRank !== newRank ? newRank : null;
+
   if (app.sessionOk === total && total >= 3) {
     state.perfectCount = (state.perfectCount || 0) + 1;
   }
@@ -469,6 +521,12 @@ function finalizeQuiz() {
     secs
   });
   state.history = state.history.slice(0, 20);
+
+  checkMedals();
+
+  const newRank = getRankInfo(state.xp).name;
+  app.promotedTo = oldRank !== newRank ? newRank : null;
+
   saveState();
   app.view = 'report';
   render();
@@ -501,17 +559,6 @@ function animateReport(secs) {
   } else if (app.sessionOk === app.quiz.length) {
     launchConfetti();
   }
-}
-
-function getMedals() {
-  return [
-    { ico: '🎯', title: 'Primeiro Passo', desc: 'Concluir 1 simulado', unlocked: state.history.length >= 1 },
-    { ico: '💯', title: 'Gabaritou!', desc: 'Acertar 100% em um simulado', unlocked: (state.perfectCount || 0) >= 1 },
-    { ico: '🔥', title: 'Foco Total', desc: '3 dias seguidos estudando', unlocked: (state.streak || 0) >= 3 },
-    { ico: '📚', title: 'Firme no Estudo', desc: 'Resolver 50 questões no total', unlocked: state.answered >= 50 },
-    { ico: '🛡️', title: 'Patente Cabo', desc: 'Alcançar 40 XP', unlocked: state.xp >= 40 },
-    { ico: '⭐', title: 'Patente Sargento', desc: 'Alcançar 120 XP', unlocked: state.xp >= 120 }
-  ];
 }
 
 function render() {
@@ -666,7 +713,10 @@ function render() {
           ${medals.map(m => `
             <div class="medal ${m.unlocked ? 'unlocked' : 'locked'}">
               <div class="ico">${m.ico}</div>
-              <div><div class="mt">${m.title}</div><div class="md">${m.desc}</div></div>
+              <div>
+                <div class="mt">${m.title}</div>
+                <div class="md">${m.desc} • <strong style="color:var(--gold)">+${m.xpBonus} XP</strong></div>
+              </div>
             </div>`).join('')}
         </div>
       </div>
