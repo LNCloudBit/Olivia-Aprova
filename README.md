@@ -1,4 +1,4 @@
-# 🌿 OLÍVIA APROVA
+# 🌳 OLÍVIA APROVA
 Simulador & Sala de Aula PM-SP
 
 Uma ferramenta de mão desenvolvida para **treinar questões, revisar conteúdos e facilitar a resolução na hora da prova** do concurso da Polícia Militar do Estado de São Paulo (PM-SP), nos estilos **Vunesp** e **FGV**.
