@@ -19,6 +19,10 @@
     <button id="skipSplash" type="button">Pular →</button>
   </div>
 
+  <!-- Container para confetes e feedback de XP -->
+  <div id="confettiLayer" aria-hidden="true"></div>
+  <div id="xpToast" aria-hidden="true">+10 XP</div>
+
   <div class="app">
     <header>
       <div class="brand" data-action="go-home" title="Voltar ao início">
@@ -38,9 +42,18 @@
     </header>
 
     <div class="stats-bar">
-      <div class="stat-mini"><div class="val" id="statXP">0 XP</div><div class="lbl" id="statRank">Recruta</div></div>
-      <div class="stat-mini"><div class="val" id="statDone">0</div><div class="lbl">Resolvidas</div></div>
-      <div class="stat-mini"><div class="val" id="statAcc">0%</div><div class="lbl">Precisão</div></div>
+      <button class="stat-mini stat-clickable" data-action="nav" data-view="profile" title="Ver evolução, patentes e histórico">
+        <div class="val" id="statXP">0 XP</div>
+        <div class="lbl" id="statRank">Recruta ▾</div>
+      </button>
+      <div class="stat-mini">
+        <div class="val" id="statDone">0</div>
+        <div class="lbl">Resolvidas</div>
+      </div>
+      <div class="stat-mini">
+        <div class="val" id="statAcc">0%</div>
+        <div class="lbl">Precisão</div>
+      </div>
     </div>
 
     <main id="viewContainer"></main>
