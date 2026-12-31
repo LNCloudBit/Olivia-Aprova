@@ -20,6 +20,15 @@
 })();
 
 const STORAGE_KEY = 'olivia_aprova_v2';
+
+const RANKS = [
+  { name: 'Recruta', min: 0 },
+  { name: 'Cabo', min: 40 },
+  { name: 'Sargento', min: 120 },
+  { name: 'Tenente', min: 250 },
+  { name: 'Capitão', min: 500 }
+];
+
 const SUBJECTS = [
   { id: 'mat', name: 'Matemática', desc: 'Regra de três, razão, porcentagem, equações e geometria.', topics: ['Regra de Três', 'Razão e Proporção', 'Porcentagem e Juros', 'Equações do 1º Grau', 'Geometria Plana', 'MDC e MMC'] },
   { id: 'por', name: 'Língua Portuguesa', desc: 'Interpretação, crase, concordância, pontuação e regência.', topics: ['Interpretação de Texto', 'Pontuação', 'Crase', 'Concordância Verbal', 'Regência Verbal', 'Classes Gramaticais'] },
@@ -172,35 +181,116 @@ const QUESTION_BANK = {
   ]
 };
 
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function defaultState() {
+  return {
+    xp: 0, answered: 0, correct: 0,
+    errors: [], seen: {},
+    history: [], bySubject: {},
+    streak: 0, lastDay: '',
+    dailyGoal: 10, dailyCount: 0, dailyDate: todayKey(),
+    perfectCount: 0
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return { ...defaultState(), ...JSON.parse(raw) };
   } catch (e) {}
-  return { xp: 0, answered: 0, correct: 0, errors: [], seen: {} };
+  return defaultState();
 }
+
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
 let state = loadState();
-let app = { view: 'home', step: 1, banca: 'Misto', subject: null, topic: 'Misto', qty: 5, quiz: [], idx: 0, chosen: null, confirmed: false, sessionOk: 0, startTime: 0 };
+if (state.dailyDate !== todayKey()) {
+  state.dailyDate = todayKey();
+  state.dailyCount = 0;
+}
 
-function getRank(xp) {
-  if (xp >= 500) return 'Capitão';
-  if (xp >= 250) return 'Tenente';
-  if (xp >= 120) return 'Sargento';
-  if (xp >= 40) return 'Cabo';
-  return 'Recruta';
+let app = {
+  view: 'home', step: 1, banca: 'Misto', subject: null, topic: 'Misto', qty: 5,
+  quiz: [], idx: 0, chosen: null, confirmed: false,
+  sessionOk: 0, sessionXp: 0, sessionStartXp: 0, sessionLabel: '',
+  promotedTo: null, startTime: 0
+};
+
+function getRankInfo(xp) {
+  let curr = RANKS[0];
+  let next = RANKS[1];
+  for (let i = 0; i < RANKS.length; i++) {
+    if (xp >= RANKS[i].min) {
+      curr = RANKS[i];
+      next = RANKS[i + 1] || null;
+    }
+  }
+  const pct = next ? Math.min(100, Math.round(((xp - curr.min) / (next.min - curr.min)) * 100)) : 100;
+  return { name: curr.name, min: curr.min, nextName: next ? next.name : null, nextMin: next ? next.min : null, pct };
 }
 
 function updateHeaderStats() {
+  const rank = getRankInfo(state.xp);
   document.getElementById('statXP').textContent = state.xp + ' XP';
-  document.getElementById('statRank').textContent = getRank(state.xp);
+  document.getElementById('statRank').textContent = rank.name + ' ▾';
   document.getElementById('statDone').textContent = state.answered;
   const acc = state.answered ? Math.round((state.correct / state.answered) * 100) : 0;
   document.getElementById('statAcc').textContent = acc + '%';
   document.getElementById('errCount').textContent = state.errors.length;
+
+  document.querySelectorAll('[data-action="nav"]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === app.view);
+  });
+}
+
+function showXpToast(text) {
+  const toast = document.getElementById('xpToast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 950);
+}
+
+function buzz(ms = 40) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+}
+
+function launchConfetti() {
+  const layer = document.getElementById('confettiLayer');
+  if (!layer) return;
+  const colors = ['#90b04e', '#d4a843', '#f1f5f1', '#5cb85c', '#ffe7a3'];
+  for (let i = 0; i < 36; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = (Math.random() * 0.45) + 's';
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), 2700);
+  }
+}
+
+function recordDailyActivity() {
+  const today = todayKey();
+  if (state.dailyDate !== today) {
+    state.dailyDate = today;
+    state.dailyCount = 0;
+  }
+  state.dailyCount++;
+
+  if (state.lastDay !== today) {
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+    state.streak = state.lastDay === yesterday ? (state.streak || 0) + 1 : 1;
+    state.lastDay = today;
+  }
 }
 
 function shuffleAlts(alts, correctIndex) {
@@ -278,7 +368,7 @@ function pickQuestionForTopic(subj, topic, banca, stepIndex, usedInSession) {
   if (subj.id === 'mat') {
     const seed = Math.floor(Math.random() * 1000) + state.answered + stepIndex * 7;
     const mq = generateMathQuestion(topic, b, seed);
-    if (mq) return { ...mq, subject: subj.name };
+    if (mq) return { ...mq, subject: subj.name, subjId: subj.id };
   }
 
   const bank = QUESTION_BANK[topic];
@@ -297,10 +387,8 @@ function pickQuestionForTopic(subj, topic, banca, stepIndex, usedInSession) {
     const item = bank[chosenIdx];
     const s = shuffleAlts(item.a, item.c);
     return {
-      banca: b, subject: subj.name, topic,
-      text: `(${b}) ${item.q}`,
-      alts: s.alts, correct: s.correct,
-      tip: item.tip
+      banca: b, subject: subj.name, subjId: subj.id, topic,
+      text: `(${b}) ${item.q}`, alts: s.alts, correct: s.correct, tip: item.tip
     };
   }
 
@@ -313,29 +401,123 @@ function pickQuestionForTopic(subj, topic, banca, stepIndex, usedInSession) {
     'Chutar sem eliminar as opções claramente contraditórias.'
   ], 0);
   return {
-    banca: b, subject: subj.name, topic,
+    banca: b, subject: subj.name, subjId: subj.id, topic,
     text: `(${b} • ${topic}) Para acertar uma questão de "${topic}" com segurança na prova da PM-SP, qual é a melhor estratégia?`,
     alts: s.alts, correct: s.correct, tip
   };
 }
 
-function startQuiz() {
-  const subj = SUBJECTS.find(s => s.id === app.subject) || SUBJECTS[0];
-  const list = [];
+function startQuiz(customList, label) {
   const usedInSession = new Set();
-  for (let i = 0; i < app.qty; i++) {
-    const t = app.topic === 'Misto' ? subj.topics[i % subj.topics.length] : app.topic;
-    list.push(pickQuestionForTopic(subj, t, app.banca, i + 1, usedInSession));
+  let list = [];
+  if (customList && customList.length) {
+    list = customList;
+  } else {
+    const subj = SUBJECTS.find(s => s.id === app.subject) || SUBJECTS[0];
+    for (let i = 0; i < app.qty; i++) {
+      const t = app.topic === 'Misto' ? subj.topics[i % subj.topics.length] : app.topic;
+      list.push(pickQuestionForTopic(subj, t, app.banca, i + 1, usedInSession));
+    }
+    label = `${subj.name} • ${app.topic}`;
   }
   saveState();
   app.quiz = list; app.idx = 0; app.chosen = null; app.confirmed = false;
-  app.sessionOk = 0; app.startTime = Date.now(); app.view = 'quiz';
+  app.sessionOk = 0; app.sessionXp = 0; app.sessionStartXp = state.xp;
+  app.sessionLabel = label || 'Simulado PM-SP';
+  app.promotedTo = null; app.startTime = Date.now(); app.view = 'quiz';
   render();
+}
+
+function startErrorQuiz() {
+  const uniqueTopics = [];
+  const seen = new Set();
+  for (const e of state.errors) {
+    const key = `${e.subject}|${e.topic}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueTopics.push(e);
+    }
+    if (uniqueTopics.length >= 10) break;
+  }
+  if (!uniqueTopics.length) return;
+  const used = new Set();
+  const list = uniqueTopics.map((e, i) => {
+    const subj = SUBJECTS.find(s => s.name === e.subject) || SUBJECTS[0];
+    return pickQuestionForTopic(subj, e.topic, 'Misto', i + 1, used);
+  });
+  startQuiz(list, 'Revisão de Erros');
+}
+
+function finalizeQuiz() {
+  const total = app.quiz.length;
+  const secs = Math.max(1, Math.round((Date.now() - app.startTime) / 1000));
+  const oldRank = getRankInfo(app.sessionStartXp).name;
+  const newRank = getRankInfo(state.xp).name;
+  app.promotedTo = oldRank !== newRank ? newRank : null;
+  if (app.sessionOk === total && total >= 3) {
+    state.perfectCount = (state.perfectCount || 0) + 1;
+  }
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  state.history.unshift({
+    date: dateStr,
+    label: app.sessionLabel,
+    ok: app.sessionOk,
+    total,
+    xp: app.sessionXp,
+    secs
+  });
+  state.history = state.history.slice(0, 20);
+  saveState();
+  app.view = 'report';
+  render();
+}
+
+function animateReport(secs) {
+  const xpEl = document.getElementById('repXp');
+  const barEl = document.getElementById('repBar');
+  const rank = getRankInfo(state.xp);
+  let current = 0;
+  const target = app.sessionXp;
+  const step = Math.max(1, Math.ceil(target / 20));
+  if (target > 0) {
+    const timer = setInterval(() => {
+      current += step;
+      if (current >= target) {
+        current = target;
+        clearInterval(timer);
+      }
+      if (xpEl) xpEl.textContent = `+${current}`;
+    }, 35);
+  }
+  setTimeout(() => {
+    if (barEl) barEl.style.width = rank.pct + '%';
+  }, 80);
+
+  if (app.promotedTo) {
+    launchConfetti();
+    buzz([60, 40, 80]);
+  } else if (app.sessionOk === app.quiz.length) {
+    launchConfetti();
+  }
+}
+
+function getMedals() {
+  return [
+    { ico: '🎯', title: 'Primeiro Passo', desc: 'Concluir 1 simulado', unlocked: state.history.length >= 1 },
+    { ico: '💯', title: 'Gabaritou!', desc: 'Acertar 100% em um simulado', unlocked: (state.perfectCount || 0) >= 1 },
+    { ico: '🔥', title: 'Foco Total', desc: '3 dias seguidos estudando', unlocked: (state.streak || 0) >= 3 },
+    { ico: '📚', title: 'Firme no Estudo', desc: 'Resolver 50 questões no total', unlocked: state.answered >= 50 },
+    { ico: '🛡️', title: 'Patente Cabo', desc: 'Alcançar 40 XP', unlocked: state.xp >= 40 },
+    { ico: '⭐', title: 'Patente Sargento', desc: 'Alcançar 120 XP', unlocked: state.xp >= 120 }
+  ];
 }
 
 function render() {
   updateHeaderStats();
   const el = document.getElementById('viewContainer');
+
   if (app.view === 'home') {
     if (app.step === 1) {
       el.innerHTML = `
@@ -412,17 +594,94 @@ function render() {
     const total = app.quiz.length;
     const pct = Math.round((app.sessionOk / total) * 100);
     const secs = Math.max(1, Math.round((Date.now() - app.startTime) / 1000));
+    const rank = getRankInfo(state.xp);
     el.innerHTML = `
       <div class="card">
         <h2>Relatório Final</h2>
         <p class="subtitle">Excelente treino no <strong>OLÍVIA APROVA</strong>!</p>
+        ${app.promotedTo ? `<div class="promo-banner">🏆 Promoção Conquistada! Agora você é ${app.promotedTo}!</div>` : ''}
         <div class="report-grid">
           <div class="report-cell"><div class="n">${app.sessionOk}/${total}</div><div class="l">Acertos</div></div>
           <div class="report-cell"><div class="n">${pct}%</div><div class="l">Aproveitamento</div></div>
-          <div class="report-cell"><div class="n">+${app.sessionOk * 10}</div><div class="l">XP Ganho</div></div>
+          <div class="report-cell"><div class="n" id="repXp">+0</div><div class="l">XP Ganho</div></div>
           <div class="report-cell"><div class="n">${secs}s</div><div class="l">Tempo</div></div>
         </div>
-        <button class="btn-primary" data-action="go-home">Novo Simulado</button>
+        <div class="prog-wrap">
+          <div class="prog-head">
+            <span>Patente: <strong>${rank.name}</strong></span>
+            <span>${rank.nextName ? `${state.xp} / ${rank.nextMin} XP para ${rank.nextName}` : 'Patente Máxima!'}</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" id="repBar"></div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" style="flex:1; margin-top:0;" data-action="go-home">Novo Simulado</button>
+          <button class="btn-secondary" data-action="nav" data-view="profile">Ver Evolução</button>
+        </div>
+      </div>`;
+    animateReport(secs);
+  } else if (app.view === 'profile') {
+    const rank = getRankInfo(state.xp);
+    const dailyPct = Math.min(100, Math.round(((state.dailyCount || 0) / (state.dailyGoal || 10)) * 100));
+    const medals = getMedals();
+    el.innerHTML = `
+      <div class="card">
+        <h2>🏆 Evolução &amp; Patentes</h2>
+        <p class="subtitle">Acompanhe seu ritmo diário, conquistas e histórico de simulados.</p>
+        <div class="prog-wrap">
+          <div class="prog-head">
+            <span>Patente atual: <strong>${rank.name}</strong></span>
+            <span>${rank.nextName ? `${state.xp} / ${rank.nextMin} XP (${rank.nextName})` : 'Patente Máxima!'}</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${rank.pct}%"></div></div>
+        </div>
+        <div class="report-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="report-cell"><div class="n">🔥 ${state.streak || 0}</div><div class="l">Dias seguidos</div></div>
+          <div class="report-cell"><div class="n">${state.dailyCount || 0}/${state.dailyGoal || 10}</div><div class="l">Meta de hoje</div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-head"><span>Meta diária</span><span>${dailyPct}% concluído</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${dailyPct}%"></div></div>
+          <div class="goal-pills">
+            ${[5, 10, 20, 30].map(g => `<button class="btn-pill ${state.dailyGoal === g ? 'active' : ''}" data-action="set-goal" data-val="${g}">${g}/dia</button>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📊 Desempenho por Matéria</h2>
+        ${SUBJECTS.map(s => {
+          const st = (state.bySubject && state.bySubject[s.id]) || { done: 0, ok: 0 };
+          const sp = st.done ? Math.round((st.ok / st.done) * 100) : 0;
+          return `
+            <div class="prog-wrap">
+              <div class="prog-head"><span><strong>${s.name}</strong></span><span>${st.ok}/${st.done} (${sp}%)</span></div>
+              <div class="prog-bar"><div class="prog-fill" style="width:${sp}%"></div></div>
+            </div>`;
+        }).join('')}
+      </div>
+
+      <div class="card">
+        <h2>🎖️ Medalhas</h2>
+        <div class="medals-grid">
+          ${medals.map(m => `
+            <div class="medal ${m.unlocked ? 'unlocked' : 'locked'}">
+              <div class="ico">${m.ico}</div>
+              <div><div class="mt">${m.title}</div><div class="md">${m.desc}</div></div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🕒 Histórico Recente</h2>
+        ${state.history.length === 0
+          ? '<p class="subtitle">Nenhum simulado concluído ainda. Comece um treino para registrar aqui.</p>'
+          : state.history.map(h => `
+            <div class="hist-item">
+              <div><div class="ht">${h.label}</div><div class="hs">${h.date} • ${h.ok}/${h.total} acertos • ${h.secs}s</div></div>
+              <div class="hxp">+${h.xp} XP</div>
+            </div>`).join('')
+        }
+        <button class="btn-secondary" style="margin-top:8px" data-action="go-home">← Voltar ao Simulador</button>
       </div>`;
   } else if (app.view === 'classroom') {
     el.innerHTML = `
@@ -448,8 +707,11 @@ function render() {
         <p class="subtitle">Revise os pontos que precisam de reforço.</p>
         ${state.errors.length === 0
           ? '<p class="subtitle">Nenhum erro registrado ainda. Continue firme!</p>'
-          : state.errors.map(e => `<div class="tip-box"><strong>${e.subject} • ${e.topic}</strong><br>${e.tip}</div>`).join('') +
-            '<button class="btn-secondary" style="margin-top:12px" data-action="clear-errors">Limpar Caderno de Erros</button>'
+          : `<div class="btn-row" style="margin-bottom:12px;">
+               <button class="btn-primary" style="margin-top:0; flex:1;" data-action="practice-errors">Treinar meus erros →</button>
+               <button class="btn-secondary" data-action="clear-errors">Limpar</button>
+             </div>` +
+            state.errors.map(e => `<div class="tip-box"><strong>${e.subject} • ${e.topic}</strong><br>${e.tip}</div>`).join('')
         }
       </div>`;
   }
@@ -459,6 +721,7 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const act = btn.dataset.action;
+
   if (act === 'go-home') { app.view = 'home'; app.step = 1; render(); }
   else if (act === 'nav') { app.view = btn.dataset.view; render(); }
   else if (act === 'step') { app.step = Number(btn.dataset.val); render(); }
@@ -467,13 +730,25 @@ document.addEventListener('click', (e) => {
   else if (act === 'pick-topic') { app.topic = btn.dataset.val; app.step = 4; render(); }
   else if (act === 'pick-qty') { app.qty = Number(btn.dataset.val); render(); }
   else if (act === 'start-quiz') { startQuiz(); }
+  else if (act === 'practice-errors') { startErrorQuiz(); }
+  else if (act === 'set-goal') { state.dailyGoal = Number(btn.dataset.val); saveState(); render(); }
   else if (act === 'choose-alt' && !app.confirmed) { app.chosen = Number(btn.dataset.val); render(); }
   else if (act === 'confirm-alt' && app.chosen !== null && !app.confirmed) {
     const q = app.quiz[app.idx];
     app.confirmed = true;
     state.answered++;
+    recordDailyActivity();
+
+    if (!state.bySubject) state.bySubject = {};
+    const sid = q.subjId || 'mat';
+    if (!state.bySubject[sid]) state.bySubject[sid] = { done: 0, ok: 0 };
+    state.bySubject[sid].done++;
+
     if (app.chosen === q.correct) {
-      state.correct++; state.xp += 10; app.sessionOk++;
+      state.correct++; state.xp += 10; app.sessionOk++; app.sessionXp += 10;
+      state.bySubject[sid].ok++;
+      showXpToast('+10 XP');
+      buzz(40);
     } else {
       state.errors.unshift({ subject: q.subject, topic: q.topic, tip: q.tip });
       state.errors = state.errors.slice(0, 30);
@@ -481,9 +756,8 @@ document.addEventListener('click', (e) => {
     saveState(); render();
   }
   else if (act === 'next-q') {
-    if (app.idx + 1 < app.quiz.length) { app.idx++; app.chosen = null; app.confirmed = false; }
-    else { app.view = 'report'; }
-    render();
+    if (app.idx + 1 < app.quiz.length) { app.idx++; app.chosen = null; app.confirmed = false; render(); }
+    else { finalizeQuiz(); }
   }
   else if (act === 'toggle-topic') { btn.parentElement.classList.toggle('open'); }
   else if (act === 'practice-topic') {
