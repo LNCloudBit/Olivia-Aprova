@@ -1,4 +1,4 @@
-const CACHE_NAME = 'olivia-aprova-v9';
+const CACHE_NAME = 'olivia-aprova-v10';
 const STATIC_ASSETS = [
   './',
   './index.html',
